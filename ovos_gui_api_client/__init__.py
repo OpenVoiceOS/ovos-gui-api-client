@@ -65,6 +65,9 @@ class PageTemplates(str, enum.Enum):
         TABLE:          Columnar data table with named headers.
         HTML:           In-process HTML renderer.
         URL:            Full web-page renderer.
+        AUDIO_PLAYER:   Now-playing card for audio (GUI-1 §3.4).
+        VIDEO_PLAYER:   Video surface (GUI-1 §3.4).
+        MEDIA_PLAYER:   Unified media-player UI (GUI-1 §3.4).
         CLOCK:          Clock / time display (self-updating).
         TIMER:          Countdown / count-up display (self-updating).
         WEATHER:        Weather summary card.
@@ -85,6 +88,8 @@ class PageTemplates(str, enum.Enum):
     TABLE           = "SYSTEM_table"
     HTML            = "SYSTEM_html"
     URL             = "SYSTEM_url"
+    AUDIO_PLAYER    = "SYSTEM_audio_player"
+    VIDEO_PLAYER    = "SYSTEM_video_player"
     MEDIA_PLAYER    = "SYSTEM_media_player"
     CLOCK           = "SYSTEM_clock"
     TIMER           = "SYSTEM_timer"
@@ -988,6 +993,68 @@ class GUIInterface:
         self["columns"] = columns
         self["rows"] = rows
         self._show_page(PageTemplates.TABLE, override_idle, override_animations)
+
+    def show_audio_player(
+        self,
+        title: str,
+        artist: str = "",
+        album: str = "",
+        image: str = "",
+        position: Union[int, float] = 0,
+        duration: Union[int, float] = -1,
+        playing: bool = True,
+        override_idle: Union[int, bool, None] = True,
+        override_animations: bool = False,
+    ) -> None:
+        """Display a now-playing card for audio (``SYSTEM_audio_player``).
+
+        The card is visual only. The media subsystem owns the stream
+        (GUI-1 §7.1).
+
+        Args:
+            title:               Track title. Required by the template.
+            artist:              Track artist.
+            album:               Album name.
+            image:               Cover art as an URL or a ``data:`` URI.
+            position:            Play position in milliseconds.
+            duration:            Track length in milliseconds. ``-1`` is
+                                 unknown or live.
+            playing:             True while the track plays.
+            override_idle:       Idle override (see :meth:`_show_pages`).
+            override_animations: Animation override (see :meth:`_show_pages`).
+        """
+        self["title"] = title
+        self["artist"] = artist
+        self["album"] = album
+        self["image"] = image
+        self["position"] = position
+        self["duration"] = duration
+        self["playing"] = playing
+        self._show_page(PageTemplates.AUDIO_PLAYER, override_idle, override_animations)
+
+    def show_video_player(
+        self,
+        uri: str,
+        title: str = "",
+        playing: bool = True,
+        override_idle: Union[int, bool, None] = True,
+        override_animations: bool = False,
+    ) -> None:
+        """Display a video surface (``SYSTEM_video_player``).
+
+        The render backend renders the stream at *uri*.
+
+        Args:
+            uri:                 Stream location. Required by the template.
+            title:               Optional title for the video.
+            playing:             True while the video plays.
+            override_idle:       Idle override (see :meth:`_show_pages`).
+            override_animations: Animation override (see :meth:`_show_pages`).
+        """
+        self["uri"] = uri
+        self["title"] = title
+        self["playing"] = playing
+        self._show_page(PageTemplates.VIDEO_PLAYER, override_idle, override_animations)
 
     def show_media_player(
         self,

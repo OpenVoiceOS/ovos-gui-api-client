@@ -71,6 +71,7 @@ class TestPageTemplates(unittest.TestCase):
         "URL": "SYSTEM_url",
         "AUDIO_PLAYER": "SYSTEM_audio_player",
         "VIDEO_PLAYER": "SYSTEM_video_player",
+        "MEDIA_PLAYER": "SYSTEM_media_player",
         "CLOCK": "SYSTEM_clock",
         "TIMER": "SYSTEM_timer",
         "WEATHER": "SYSTEM_weather",
@@ -93,7 +94,7 @@ class TestPageTemplates(unittest.TestCase):
             self.assertTrue(member.value.startswith("SYSTEM_"))
 
     def test_count(self):
-        self.assertEqual(len(list(PageTemplates)), 21)
+        self.assertEqual(len(list(PageTemplates)), 22)
 
     def test_is_str_enum(self):
         self.assertEqual(PageTemplates.TEXT, "SYSTEM_text")
@@ -333,6 +334,8 @@ class TestShowMethods(unittest.TestCase, ShowMixin):
             (PageTemplates.URL, lambda g: g.show_url("https://e")),
             (PageTemplates.AUDIO_PLAYER, lambda g: g.show_audio_player("s")),
             (PageTemplates.VIDEO_PLAYER, lambda g: g.show_video_player("u")),
+            (PageTemplates.MEDIA_PLAYER,
+             lambda g: g.show_media_player({"title": "s"})),
             (PageTemplates.CLOCK, lambda g: g.show_clock()),
             (PageTemplates.TIMER, lambda g: g.show_timer(time.time())),
             (PageTemplates.WEATHER,
