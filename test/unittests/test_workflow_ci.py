@@ -15,8 +15,6 @@ WORKFLOWS_DIR = Path(__file__).parents[2] / ".github" / "workflows"
     "pip_audit.yml",
     "repo-health.yml",
 ])
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="OpenVoiceOS/ovos-gui-api-client#11")
 def test_runs_on_dev_push(name):
     text = (WORKFLOWS_DIR / name).read_text()
     push = re.search(r"^  push:\n    branches: \[(.*)\]$", text, re.MULTILINE)
