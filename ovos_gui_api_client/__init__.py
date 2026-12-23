@@ -120,6 +120,27 @@ class FillMode(str, enum.Enum):
 
 
 # ---------------------------------------------------------------------------
+# Image delivery
+# ---------------------------------------------------------------------------
+
+def _resolve_image(image: str) -> Optional[str]:
+    """Return *image* in a form that GUI-1 §3.5 allows on the wire.
+
+    A URL or a ``data:`` URI is returned unchanged. A local file is encoded as
+    a ``data:`` URI. A missing file is logged and gives ``None``.
+    """
+    if image.startswith(("http://", "https://", "data:")):
+        return image
+    if not os.path.isfile(image):
+        LOG.error(f"Image not found: '{image}'")
+        return None
+    mime, _ = mimetypes.guess_type(image)
+    mime = mime or "image/png"
+    with open(image, "rb") as f:
+        return f"data:{mime};base64,{base64.b64encode(f.read()).decode()}"
+
+
+# ---------------------------------------------------------------------------
 # Data structures for template payloads
 # ---------------------------------------------------------------------------
 
@@ -785,16 +806,11 @@ class GUIInterface:
             animated:            Set ``True`` to use the animated-image
                                  template (GIF / WebP).
         """
-        if not url.startswith(("http://", "https://", "data:")):
-            if not os.path.isfile(url):
-                LOG.error(f"Image not found: '{url}'")
-                return
-            mime, _ = mimetypes.guess_type(url)
-            mime = mime or "image/png"
-            with open(url, "rb") as f:
-                url = f"data:{mime};base64,{base64.b64encode(f.read()).decode()}"
+        image = _resolve_image(url)
+        if image is None:
+            return
 
-        self["image"] = url
+        self["image"] = image
         self["title"] = title
         self["caption"] = caption
         self["fill"] = fill.value if isinstance(fill, FillMode) else fill
@@ -997,10 +1013,10 @@ class GUIInterface:
     def show_audio_player(
         self,
         title: str,
-        artist: str = "",
-        album: str = "",
-        image: str = "",
-        position: Union[int, float] = 0,
+        artist: Optional[str] = None,
+        album: Optional[str] = None,
+        image: Optional[str] = None,
+        position: Union[int, float, None] = None,
         duration: Union[int, float] = -1,
         playing: bool = True,
         override_idle: Union[int, bool, None] = True,
@@ -1011,12 +1027,19 @@ class GUIInterface:
         The card is visual only. The media subsystem owns the stream
         (GUI-1 §7.1).
 
+        Each call describes the full card. An optional value that is ``None``
+        is not sent, or is removed when an earlier call set it.
+
         Args:
             title:               Track title. Required by the template.
             artist:              Track artist.
             album:               Album name.
-            image:               Cover art as an URL or a ``data:`` URI.
-            position:            Play position in milliseconds.
+            image:               Cover art as an HTTP(S) URL, a ``data:`` URI
+                                 or a local file path. A local file is sent as
+                                 a ``data:`` URI. The card shows without cover
+                                 art when the file does not exist.
+            position:            Play position in milliseconds. ``None`` is
+                                 unknown.
             duration:            Track length in milliseconds. ``-1`` is
                                  unknown or live.
             playing:             True while the track plays.
@@ -1026,7 +1049,7 @@ class GUIInterface:
         self["title"] = title
         self["artist"] = artist
         self["album"] = album
-        self["image"] = image
+        self["image"] = _resolve_image(image) if image else None
         self["position"] = position
         self["duration"] = duration
         self["playing"] = playing
@@ -1035,7 +1058,7 @@ class GUIInterface:
     def show_video_player(
         self,
         uri: str,
-        title: str = "",
+        title: Optional[str] = None,
         playing: bool = True,
         override_idle: Union[int, bool, None] = True,
         override_animations: bool = False,
