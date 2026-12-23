@@ -1,4 +1,4 @@
-# OVOS GUI — Page Template Design
+# OVOS GUI: Page Template Design
 
 ## Philosophy
 
@@ -33,20 +33,20 @@ A template should be rejected when:
 
 ## Proposed Template Set
 
-### System group — managed by ovos-gui, not skills
+### System group: managed by ovos-gui, not skills
 
 | Template | Purpose | Key session data |
 |---|---|---|
-| `SYSTEM_idle` | Resting / ambient screen | *(none — display layer decides)* |
+| `SYSTEM_idle` | Resting / ambient screen | *(none, the display layer decides)* |
 | `SYSTEM_loading` | Indeterminate progress | `label: str` |
 | `SYSTEM_status` | Terminal success / failure | `success: bool`, `label: str` |
 | `SYSTEM_error` | Error with optional detail | `label: str`, `detail: str?` |
 
-`SYSTEM_idle` is **reserved** — skills must not display it directly.
+`SYSTEM_idle` is **reserved**. Skills must not display it directly.
 
 ---
 
-### Content group — read-only information
+### Content group: read-only information
 
 | Template | Purpose | Key session data |
 |---|---|---|
@@ -65,21 +65,22 @@ The data models are semantically different, not just visually different:
 
 | | Primary axis | Item structure | Layout authority |
 |---|---|---|---|
-| `list` | Reading order | Hierarchical — title + subtitle + thumbnail | Fixed: single column |
-| `grid` | Visual equality | Image-primary — image required, title optional | Display layer (adapts to screen) |
-| `table` | Column identity | Relational — named columns, typed rows | Fixed: column × row |
+| `list` | Reading order | Hierarchical: title + subtitle + thumbnail | Fixed: single column |
+| `grid` | Visual equality | Image-primary: image required, title optional | Display layer (adapts to screen) |
+| `table` | Column identity | Relational: named columns, typed rows | Fixed: column × row |
 
 Merging them would force every display layer to infer intent from data shape,
 which is fragile.  Keeping them separate makes the skill's intent explicit.
 
 ---
 
-### Media group — time-based playback
+### Media group: time-based playback
 
 | Template | Purpose | Key session data |
 |---|---|---|
-| `SYSTEM_audio_player` | Now-playing card (audio) | `title: str`, `artist: str?`, `album: str?`, `image: url?`, `position: float`, `duration: float`, `playing: bool` |
-| `SYSTEM_video_player` | In-GUI video playback | `uri: str`, `title: str?`, `playing: bool` |
+| `SYSTEM_audio_player` | Now-playing card (audio) | `title: str`, `artist: str?`, `album: str?`, `image: url?`, `position: number?` (milliseconds), `duration: number?` (milliseconds, `-1` = unknown or live), `playing: bool?` |
+| `SYSTEM_video_player` | In-GUI video playback | `uri: str`, `title: str?`, `playing: bool?` |
+| `SYSTEM_media_player` | Media player with queue and search results | Reserved for the media subsystem. See [`show_media_player()`](docs/page-templates.md#show_media_player) |
 
 **Why separate audio and video?**
 Audio playback shows a rich *metadata card* while the actual audio plays through
@@ -89,7 +90,7 @@ in one template.
 
 ---
 
-### Utility group — common single-purpose views
+### Utility group: common single-purpose views
 
 | Template | Purpose | Key session data |
 |---|---|---|
@@ -178,6 +179,7 @@ SYSTEM_url
 
 SYSTEM_audio_player
 SYSTEM_video_player
+SYSTEM_media_player     (media subsystem only)
 
 SYSTEM_clock
 SYSTEM_timer
@@ -190,5 +192,5 @@ SYSTEM_select
 SYSTEM_face
 ```
 
-21 templates total.  Every one is justified by cross-skill usage and a data
+22 templates total.  Every one is justified by cross-skill usage and a data
 model that cannot be reduced to an existing template.
