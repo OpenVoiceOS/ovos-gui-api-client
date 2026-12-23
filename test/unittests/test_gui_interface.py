@@ -1,7 +1,4 @@
 """Unit tests for ovos_gui_api_client.GUIInterface and PageTemplates."""
-import base64
-import os
-import tempfile
 import time
 import unittest
 from unittest.mock import MagicMock
@@ -72,8 +69,6 @@ class TestPageTemplates(unittest.TestCase):
         "TABLE": "SYSTEM_table",
         "HTML": "SYSTEM_html",
         "URL": "SYSTEM_url",
-        "AUDIO_PLAYER": "SYSTEM_audio_player",
-        "VIDEO_PLAYER": "SYSTEM_video_player",
         "MEDIA_PLAYER": "SYSTEM_media_player",
         "CLOCK": "SYSTEM_clock",
         "TIMER": "SYSTEM_timer",
@@ -97,7 +92,7 @@ class TestPageTemplates(unittest.TestCase):
             self.assertTrue(member.value.startswith("SYSTEM_"))
 
     def test_count(self):
-        self.assertEqual(len(list(PageTemplates)), 22)
+        self.assertEqual(len(list(PageTemplates)), 20)
 
     def test_is_str_enum(self):
         self.assertEqual(PageTemplates.TEXT, "SYSTEM_text")
@@ -259,91 +254,6 @@ class TestShowMethods(unittest.TestCase, ShowMixin):
         with self.assertRaises(ValueError):
             gui.show_table(["A", "B"], [[1]])
 
-    def test_show_audio_player(self):
-        gui, bus = make_gui()
-        gui.show_audio_player("Song", artist="Artist", album="Album",
-                              image="https://example.com/cover.jpg",
-                              position=45200, duration=382000, playing=False)
-        self.assertEqual(self.value_set_data(bus), {
-            "__from": "test.skill",
-            "title": "Song",
-            "artist": "Artist",
-            "album": "Album",
-            "image": "https://example.com/cover.jpg",
-            "position": 45200,
-            "duration": 382000,
-            "playing": False,
-        })
-        self.assert_page(bus, PageTemplates.AUDIO_PLAYER)
-
-    def test_show_audio_player_omits_keys_never_set(self):
-        """GUI-1 §8.1: a producer omits the optional keys it never set."""
-        gui, bus = make_gui()
-        gui.show_audio_player("Song")
-        self.assertEqual(self.value_set_data(bus), {
-            "__from": "test.skill",
-            "title": "Song",
-            "duration": -1,
-            "playing": True,
-        })
-
-    def test_show_audio_player_removes_keys_of_the_previous_track(self):
-        """GUI-1 §3.3: an explicit null removes a key that was set earlier."""
-        gui, bus = make_gui()
-        gui.show_audio_player("Song", artist="Artist", album="Album",
-                              image="https://example.com/cover.jpg",
-                              position=45200)
-        gui.show_audio_player("Live stream")
-        data = self.value_set_data(bus)
-        self.assertEqual(data["title"], "Live stream")
-        for key in ("artist", "album", "image", "position"):
-            self.assertIn(key, data)
-            self.assertIsNone(data[key])
-
-    def test_show_audio_player_encodes_local_image(self):
-        """GUI-1 §3.5: a local file goes on the wire as a data: URI."""
-        gui, bus = make_gui()
-        content = b"\x89PNG cover"
-        with tempfile.TemporaryDirectory() as folder:
-            cover = os.path.join(folder, "cover.png")
-            with open(cover, "wb") as f:
-                f.write(content)
-            gui.show_audio_player("Song", image=cover)
-        encoded = base64.b64encode(content).decode()
-        self.assertEqual(self.value_set_data(bus)["image"],
-                         f"data:image/png;base64,{encoded}")
-
-    def test_show_audio_player_without_usable_image(self):
-        """The card shows without cover art, and no path reaches the wire."""
-        for image in ("/nonexistent/cover.png", ""):
-            with self.subTest(image=image):
-                gui, bus = make_gui()
-                gui.show_audio_player("Song", image=image)
-                self.assertNotIn("image", self.value_set_data(bus))
-                self.assert_page(bus, PageTemplates.AUDIO_PLAYER)
-
-    def test_show_video_player(self):
-        gui, bus = make_gui()
-        gui.show_video_player("https://example.com/v.mp4", title="Clip",
-                              playing=False)
-        self.assertEqual(self.value_set_data(bus), {
-            "__from": "test.skill",
-            "uri": "https://example.com/v.mp4",
-            "title": "Clip",
-            "playing": False,
-        })
-        self.assert_page(bus, PageTemplates.VIDEO_PLAYER)
-
-    def test_show_video_player_omits_keys_never_set(self):
-        """GUI-1 §8.1: a producer omits the optional keys it never set."""
-        gui, bus = make_gui()
-        gui.show_video_player("https://example.com/v.mp4")
-        self.assertEqual(self.value_set_data(bus), {
-            "__from": "test.skill",
-            "uri": "https://example.com/v.mp4",
-            "playing": True,
-        })
-
     def test_show_clock(self):
         gui, bus = make_gui()
         gui.show_clock()
@@ -398,8 +308,6 @@ class TestShowMethods(unittest.TestCase, ShowMixin):
             (PageTemplates.TABLE, lambda g: g.show_table(["A"], [[1]])),
             (PageTemplates.HTML, lambda g: g.show_html("<b/>")),
             (PageTemplates.URL, lambda g: g.show_url("https://e")),
-            (PageTemplates.AUDIO_PLAYER, lambda g: g.show_audio_player("s")),
-            (PageTemplates.VIDEO_PLAYER, lambda g: g.show_video_player("u")),
             (PageTemplates.MEDIA_PLAYER,
              lambda g: g.show_media_player({"title": "s"})),
             (PageTemplates.CLOCK, lambda g: g.show_clock()),

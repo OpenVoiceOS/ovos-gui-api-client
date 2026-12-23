@@ -10,7 +10,7 @@ two public classes:
 
 - `GUIInterface`: the object a skill uses to display content and manage
   session data.
-- `PageTemplates`: an enum of the 22 pre-defined page templates.
+- `PageTemplates`: an enum of the 20 pre-defined page templates.
 
 Skills never write QML, HTML, or any renderer-specific code. They call
 typed helper methods such as `gui.show_text(...)` or `gui.show_weather(...)`
@@ -117,7 +117,7 @@ nested mutations automatically.
 
 ### `GUIInterface` — display methods (show_*)
 
-The 21 show methods are described in full in [`page-templates.md`](page-templates.md).
+The 19 show methods are described in full in [`page-templates.md`](page-templates.md).
 
 | Method | Template used |
 |---|---|
@@ -134,9 +134,7 @@ The 21 show methods are described in full in [`page-templates.md`](page-template
 | `show_list()` | `SYSTEM_list` |
 | `show_grid()` | `SYSTEM_grid` |
 | `show_table()` | `SYSTEM_table` |
-| `show_audio_player()` | `SYSTEM_audio_player` |
-| `show_video_player()` | `SYSTEM_video_player` |
-| `show_media_player()` | `SYSTEM_media_player` (media subsystem only) |
+| `show_media_player()` | `SYSTEM_media_player` |
 | `show_clock()` | `SYSTEM_clock` |
 | `show_timer()` | `SYSTEM_timer` |
 | `show_map()` | `SYSTEM_map` |
@@ -197,7 +195,7 @@ The 21 show methods are described in full in [`page-templates.md`](page-template
 
 | Page | Content |
 |---|---|
-| [`page-templates.md`](page-templates.md) | All 21 show methods with full parameter tables |
+| [`page-templates.md`](page-templates.md) | All 19 show methods with full parameter tables |
 | [`skill-integration.md`](skill-integration.md) | How skills import and use `GUIInterface` |
 
 ## EnclosureAPI

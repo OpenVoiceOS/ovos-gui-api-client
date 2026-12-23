@@ -23,8 +23,6 @@ class PageTemplates(str, enum.Enum):
     TABLE           = "SYSTEM_table"
     HTML            = "SYSTEM_html"
     URL             = "SYSTEM_url"
-    AUDIO_PLAYER    = "SYSTEM_audio_player"
-    VIDEO_PLAYER    = "SYSTEM_video_player"
     MEDIA_PLAYER    = "SYSTEM_media_player"
     CLOCK           = "SYSTEM_clock"
     TIMER           = "SYSTEM_timer"
@@ -36,8 +34,7 @@ class PageTemplates(str, enum.Enum):
 ```
 
 `IDLE` is reserved. The `ovos-gui` service manages it, and skills must not
-use it directly. `MEDIA_PLAYER` is reserved for the media subsystem. All
-other templates are available to skills.
+use it directly. All other templates are available to skills.
 
 ---
 
@@ -452,122 +449,15 @@ gui.show_table(
 
 ## Media group
 
-The `self.gui` object of an `ovos-workshop` skill does not have these three
-methods. [`skill-integration.md`](skill-integration.md#in-ovos-workshop-skills)
-shows how a skill gets an interface that has them. In the examples, `gui` is
-that interface.
-
-By default, the audio and video players stay on the screen until you call
-`gui.release()` or `gui.clear()`. Call `gui.release()` when the playback ends.
-Session data stays when you show another
-template, so call `gui.clear()` before you change from one player to the other.
-
-| Goal | Method |
-|---|---|
-| Show what plays while another component plays the audio | `show_audio_player()` |
-| Play a video on the display | `show_video_player()` |
-| Show the player of the media subsystem, with queue and search results | `show_media_player()` |
-
-### `show_audio_player()`
-
-Displays a now-playing card. The card is visual only: it does not start, stop
-or seek the audio.
-
-```python
-def show_audio_player(
-    title: str,
-    artist: Optional[str] = None,
-    album: Optional[str] = None,
-    image: Optional[str] = None,
-    position: Union[int, float, None] = None,
-    duration: Union[int, float] = -1,
-    playing: bool = True,
-    override_idle: Union[int, bool, None] = True,
-    override_animations: bool = False,
-) -> None
-```
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `title` | `str` | required | Track title |
-| `artist` | `str \| None` | `None` | Track artist |
-| `album` | `str \| None` | `None` | Album name |
-| `image` | `str \| None` | `None` | Cover art: an HTTP(S) URL, a `data:` URI or an absolute local file path |
-| `position` | `int \| float \| None` | `None` | Play position in **milliseconds**. `None` = unknown |
-| `duration` | `int \| float` | `-1` | Track length in **milliseconds**. `-1` = unknown or live |
-| `playing` | `bool` | `True` | `True` while the track plays, `False` when it is paused |
-
-Call the method again for a new track. Each call describes the full card.
-`artist`, `album`, `image` and `position` are not shown when you do not give
-them, and a value from an earlier call is removed. `duration` and `playing` go
-back to their defaults.
-
-For a pause or a new position of the same track, use `gui.update()`. This keeps
-all other values:
-
-```python
-gui.update({"playing": False, "position": 60_000})
-```
-
-`show_audio_player()` sends a local cover file as a `data:` URI.
-`gui.update()` does not convert files. If the file does not exist, the
-client logs an error and the card shows without cover art.
-
-**Session data set:** `title`, `artist`, `album`, `image`, `position`, `duration`, `playing`
-
-**Template:** `SYSTEM_audio_player`
-
-**Example:**
-```python
-gui.show_audio_player(
-    "Comfortably Numb",
-    artist="Pink Floyd",
-    album="The Wall",
-    image="https://example.com/wall.jpg",
-    position=45_200,    # 45.2 seconds
-    duration=382_000,   # 6 minutes 22 seconds
-)
-```
-
----
-
-### `show_video_player()`
-
-Displays a video surface. The display layer opens the stream at `uri` and
-renders it.
-
-```python
-def show_video_player(
-    uri: str,
-    title: Optional[str] = None,
-    playing: bool = True,
-    override_idle: Union[int, bool, None] = True,
-    override_animations: bool = False,
-) -> None
-```
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `uri` | `str` | required | Location of the video stream. It is sent unchanged, so the display must be able to open it |
-| `title` | `str \| None` | `None` | Optional title for the video |
-| `playing` | `bool` | `True` | `True` while the video plays, `False` when it is paused |
-
-**Session data set:** `uri`, `title`, `playing`
-
-**Template:** `SYSTEM_video_player`
-
-**Example:**
-```python
-gui.show_video_player("https://example.com/trailer.mp4", title="Trailer")
-```
-
----
+One page shows audio and video. The `self.gui` object of an `ovos-workshop`
+skill does not have `show_media_player()`.
+[`skill-integration.md`](skill-integration.md#in-ovos-workshop-skills) shows
+how a skill gets an interface that has it. In the example, `gui` is that
+interface.
 
 ### `show_media_player()`
 
-Displays the full media player: the current track, the queue and the search
-results. The media subsystem of OVOS drives this template. An ordinary skill
-must not use it. Use `show_audio_player()` or `show_video_player()` instead.
+The unified media player surface that handles audio, video, and OCP media. This is the recommended method for all media playback UI.
 
 ```python
 def show_media_player(

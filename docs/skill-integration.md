@@ -23,7 +23,7 @@ class MySkill(OVOSSkill):
         self.gui.show_text("Hello from my skill", title="Greeting")
 ```
 
-For every other `show_*` method, such as `show_audio_player()` or
+For every other `show_*` method, such as `show_media_player()` or
 `show_timer()`, make an interface from this package. Give it the skill id and
 the bus of the skill. `initialize()` is the first place where both are
 available:
@@ -37,8 +37,8 @@ class MySkill(OVOSSkill):
         self.template_gui = GUIInterface(self.skill_id, bus=self.bus)
 
     # Register this handler for an intent or a bus event of your skill.
-    def handle_now_playing(self, message):
-        self.template_gui.show_audio_player("Comfortably Numb", artist="Pink Floyd")
+    def handle_show_clock(self, message):
+        self.template_gui.show_clock()
 
     def shutdown(self):
         self.template_gui.shutdown()
@@ -135,11 +135,11 @@ reference.
 
 ## Local image files
 
-`show_image()` and the `image` parameter of `show_audio_player()` accept an
-absolute local file path. The client automatically reads the file, detects its
-MIME type via `mimetypes`, and encodes it as a `data:` URI before placing it
-in session data. Display adapters therefore receive a self-contained value and
-do not need access to the skill's filesystem.
+`show_image()` accepts an absolute local file path. The client
+automatically reads the file, detects its MIME type via `mimetypes`, and
+encodes it as a `data:` URI before placing it in session data. Display
+adapters therefore receive a self-contained value and do not need access
+to the skill's filesystem.
 
 ```python
 import os
@@ -148,9 +148,8 @@ logo = os.path.join(self.root_dir, "res", "img", "logo.png")
 self.template_gui.show_image(logo, title="Welcome")
 ```
 
-If the file does not exist at call time, the client logs an error.
-`show_image()` then displays nothing. `show_audio_player()` displays the card
-without cover art.
+If the file does not exist at call time, `show_image()` logs an error and
+returns without displaying anything.
 
 ---
 
@@ -165,8 +164,8 @@ Every `show_*` method accepts `override_idle`:
 | `int` | Hold for that many seconds, then return to idle |
 
 Some methods default to `True` (e.g. `show_clock()`, `show_timer()`,
-`show_audio_player()`, `show_video_player()`) because those views are meant to
-remain on screen until explicitly dismissed.
+`show_media_player()`) because those views are meant to remain on screen
+until explicitly dismissed.
 
 ---
 

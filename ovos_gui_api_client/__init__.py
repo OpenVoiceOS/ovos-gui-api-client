@@ -65,9 +65,6 @@ class PageTemplates(str, enum.Enum):
         TABLE:          Columnar data table with named headers.
         HTML:           In-process HTML renderer.
         URL:            Full web-page renderer.
-        AUDIO_PLAYER:   Now-playing card for audio (GUI-1 §3.4).
-        VIDEO_PLAYER:   Video surface (GUI-1 §3.4).
-        MEDIA_PLAYER:   Unified media-player UI (GUI-1 §3.4).
         CLOCK:          Clock / time display (self-updating).
         TIMER:          Countdown / count-up display (self-updating).
         WEATHER:        Weather summary card.
@@ -88,8 +85,6 @@ class PageTemplates(str, enum.Enum):
     TABLE           = "SYSTEM_table"
     HTML            = "SYSTEM_html"
     URL             = "SYSTEM_url"
-    AUDIO_PLAYER    = "SYSTEM_audio_player"
-    VIDEO_PLAYER    = "SYSTEM_video_player"
     MEDIA_PLAYER    = "SYSTEM_media_player"
     CLOCK           = "SYSTEM_clock"
     TIMER           = "SYSTEM_timer"
@@ -117,27 +112,6 @@ class FillMode(str, enum.Enum):
     FIT     = "fit"
     CROP    = "crop"
     STRETCH = "stretch"
-
-
-# ---------------------------------------------------------------------------
-# Image delivery
-# ---------------------------------------------------------------------------
-
-def _resolve_image(image: str) -> Optional[str]:
-    """Return *image* in a form that GUI-1 §3.5 allows on the wire.
-
-    A URL or a ``data:`` URI is returned unchanged. A local file is encoded as
-    a ``data:`` URI. A missing file is logged and gives ``None``.
-    """
-    if image.startswith(("http://", "https://", "data:")):
-        return image
-    if not os.path.isfile(image):
-        LOG.error(f"Image not found: '{image}'")
-        return None
-    mime, _ = mimetypes.guess_type(image)
-    mime = mime or "image/png"
-    with open(image, "rb") as f:
-        return f"data:{mime};base64,{base64.b64encode(f.read()).decode()}"
 
 
 # ---------------------------------------------------------------------------
@@ -806,11 +780,16 @@ class GUIInterface:
             animated:            Set ``True`` to use the animated-image
                                  template (GIF / WebP).
         """
-        image = _resolve_image(url)
-        if image is None:
-            return
+        if not url.startswith(("http://", "https://", "data:")):
+            if not os.path.isfile(url):
+                LOG.error(f"Image not found: '{url}'")
+                return
+            mime, _ = mimetypes.guess_type(url)
+            mime = mime or "image/png"
+            with open(url, "rb") as f:
+                url = f"data:{mime};base64,{base64.b64encode(f.read()).decode()}"
 
-        self["image"] = image
+        self["image"] = url
         self["title"] = title
         self["caption"] = caption
         self["fill"] = fill.value if isinstance(fill, FillMode) else fill
@@ -1009,75 +988,6 @@ class GUIInterface:
         self["columns"] = columns
         self["rows"] = rows
         self._show_page(PageTemplates.TABLE, override_idle, override_animations)
-
-    def show_audio_player(
-        self,
-        title: str,
-        artist: Optional[str] = None,
-        album: Optional[str] = None,
-        image: Optional[str] = None,
-        position: Union[int, float, None] = None,
-        duration: Union[int, float] = -1,
-        playing: bool = True,
-        override_idle: Union[int, bool, None] = True,
-        override_animations: bool = False,
-    ) -> None:
-        """Display a now-playing card for audio (``SYSTEM_audio_player``).
-
-        The card is visual only. The media subsystem owns the stream
-        (GUI-1 §7.1).
-
-        Each call describes the full card. An optional value that is ``None``
-        is not sent, or is removed when an earlier call set it.
-
-        Args:
-            title:               Track title. Required by the template.
-            artist:              Track artist.
-            album:               Album name.
-            image:               Cover art as an HTTP(S) URL, a ``data:`` URI
-                                 or a local file path. A local file is sent as
-                                 a ``data:`` URI. The card shows without cover
-                                 art when the file does not exist.
-            position:            Play position in milliseconds. ``None`` is
-                                 unknown.
-            duration:            Track length in milliseconds. ``-1`` is
-                                 unknown or live.
-            playing:             True while the track plays.
-            override_idle:       Idle override (see :meth:`_show_pages`).
-            override_animations: Animation override (see :meth:`_show_pages`).
-        """
-        self["title"] = title
-        self["artist"] = artist
-        self["album"] = album
-        self["image"] = _resolve_image(image) if image else None
-        self["position"] = position
-        self["duration"] = duration
-        self["playing"] = playing
-        self._show_page(PageTemplates.AUDIO_PLAYER, override_idle, override_animations)
-
-    def show_video_player(
-        self,
-        uri: str,
-        title: Optional[str] = None,
-        playing: bool = True,
-        override_idle: Union[int, bool, None] = True,
-        override_animations: bool = False,
-    ) -> None:
-        """Display a video surface (``SYSTEM_video_player``).
-
-        The render backend renders the stream at *uri*.
-
-        Args:
-            uri:                 Stream location. Required by the template.
-            title:               Optional title for the video.
-            playing:             True while the video plays.
-            override_idle:       Idle override (see :meth:`_show_pages`).
-            override_animations: Animation override (see :meth:`_show_pages`).
-        """
-        self["uri"] = uri
-        self["title"] = title
-        self["playing"] = playing
-        self._show_page(PageTemplates.VIDEO_PLAYER, override_idle, override_animations)
 
     def show_media_player(
         self,

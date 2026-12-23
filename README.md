@@ -78,18 +78,7 @@ which is fragile.  Keeping them separate makes the skill's intent explicit.
 
 | Template | Purpose | Key session data |
 |---|---|---|
-| `SYSTEM_audio_player` | Now-playing card (audio) | `title: str`, `artist: str?`, `album: str?`, `image: url?`, `position: number?` (milliseconds), `duration: number?` (milliseconds, `-1` = unknown or live), `playing: bool?` |
-| `SYSTEM_video_player` | In-GUI video playback | `uri: str`, `title: str?`, `playing: bool?` |
-| `SYSTEM_media_player` | Media player with queue and search results | Reserved for the media subsystem. See [`show_media_player()`](docs/page-templates.md#show_media_player) |
-
-[`docs/page-templates.md`](docs/page-templates.md#media-group) describes
-`show_audio_player()` and `show_video_player()`, the methods for skills.
-
-**Why separate audio and video?**
-Audio playback shows a rich *metadata card* while the actual audio plays through
-the sound system — there is no video stream involved.  Video playback is a raw
-media surface.  Conflating them forces every display layer to handle both cases
-in one template.
+| `SYSTEM_media_player` | Media player for audio and video, with queue and search results | See [`show_media_player()`](docs/page-templates.md#show_media_player) |
 
 ---
 
@@ -180,9 +169,7 @@ SYSTEM_table
 SYSTEM_html
 SYSTEM_url
 
-SYSTEM_audio_player
-SYSTEM_video_player
-SYSTEM_media_player     (media subsystem only)
+SYSTEM_media_player
 
 SYSTEM_clock
 SYSTEM_timer
@@ -195,5 +182,5 @@ SYSTEM_select
 SYSTEM_face
 ```
 
-22 templates total.  Every one is justified by cross-skill usage and a data
+20 templates total.  Every one is justified by cross-skill usage and a data
 model that cannot be reduced to an existing template.
