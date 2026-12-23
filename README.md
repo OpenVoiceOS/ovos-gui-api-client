@@ -95,7 +95,7 @@ in one template.
 | Template | Purpose | Key session data |
 |---|---|---|
 | `SYSTEM_clock` | Current time display | *(self-updating, no data needed)* |
-| `SYSTEM_timer` | Countdown / count-up display | `duration: int` (seconds), `label: str?` |
+| `SYSTEM_timer` | Countdown / count-up display | `end_time: number` (Unix seconds), `label: str?`, `count_up: bool?` |
 | `SYSTEM_weather` | Weather summary card | `current_temp`, `min_temp`, `max_temp`, `condition: str`, `icon: url?`, `location: str?` |
 | `SYSTEM_map` | Geographic location | `latitude: float`, `longitude: float`, `zoom: int?`, `label: str?` |
 

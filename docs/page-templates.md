@@ -456,6 +456,10 @@ The `self.gui` object of an `ovos-workshop` skill does not have these three
 methods. [`skill-integration.md`](skill-integration.md#in-ovos-workshop-skills)
 shows how a skill gets an interface that has them.
 
+The audio and video players stay on the screen until you call `gui.release()`.
+Call it when the playback ends. Session data stays when you show another
+template, so call `gui.clear()` before you change from one player to the other.
+
 | Goal | Method |
 |---|---|
 | Show what plays while another component plays the audio | `show_audio_player()` |
@@ -465,8 +469,7 @@ shows how a skill gets an interface that has them.
 ### `show_audio_player()`
 
 Displays a now-playing card. The card is visual only: it does not start, stop
-or seek the audio. Call the method again when the track, the position or the
-playing state changes.
+or seek the audio.
 
 ```python
 def show_audio_player(
@@ -492,9 +495,16 @@ def show_audio_player(
 | `duration` | `int \| float` | `-1` | Track length in **milliseconds**. `-1` = unknown or live |
 | `playing` | `bool` | `True` | `True` while the track plays, `False` when it is paused |
 
-Each call describes the full card. An optional value that you do not give is
-not sent. If an earlier call set it, it is removed from the card. Give the
-artist and the cover art again when only the position changes.
+Each call describes the full card. `artist`, `album`, `image` and `position`
+are not sent when you do not give them, and a value from an earlier call is
+removed. `duration` and `playing` go back to their defaults.
+
+To change only a part of the card, write the session data. This keeps all
+other values:
+
+```python
+gui.update({"playing": False, "position": 60_000})
+```
 
 A local cover file is sent as a `data:` URI. If the file does not exist, the
 client logs an error and the card shows without cover art.
