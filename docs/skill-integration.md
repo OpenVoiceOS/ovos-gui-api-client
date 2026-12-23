@@ -36,6 +36,7 @@ class MySkill(OVOSSkill):
     def initialize(self):
         self.template_gui = GUIInterface(self.skill_id, bus=self.bus)
 
+    # Register this handler for an intent or a bus event of your skill.
     def handle_now_playing(self, message):
         self.template_gui.show_audio_player("Comfortably Numb", artist="Pink Floyd")
 

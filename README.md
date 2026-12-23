@@ -82,6 +82,9 @@ which is fragile.  Keeping them separate makes the skill's intent explicit.
 | `SYSTEM_video_player` | In-GUI video playback | `uri: str`, `title: str?`, `playing: bool?` |
 | `SYSTEM_media_player` | Media player with queue and search results | Reserved for the media subsystem. See [`show_media_player()`](docs/page-templates.md#show_media_player) |
 
+[`docs/page-templates.md`](docs/page-templates.md#media-group) describes
+`show_audio_player()` and `show_video_player()`, the methods for skills.
+
 **Why separate audio and video?**
 Audio playback shows a rich *metadata card* while the actual audio plays through
 the sound system — there is no video stream involved.  Video playback is a raw
