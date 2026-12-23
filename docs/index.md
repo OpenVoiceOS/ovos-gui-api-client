@@ -1,5 +1,5 @@
 
-# `ovos-gui-api-client` — Documentation Index
+# `ovos-gui-api-client`: Documentation Index
 
 > Template-based GUI interface for OpenVoiceOS skills
 
@@ -8,14 +8,13 @@
 `ovos-gui-api-client` is the **skill-side GUI API** for OVOS. It provides
 two public classes:
 
-- `GUIInterface` — the object a skill uses to display content and manage
+- `GUIInterface`: the object a skill uses to display content and manage
   session data.
-- `PageTemplates` — an enum of the 25 pre-defined page templates a skill
-  may display.
+- `PageTemplates`: an enum of the 20 pre-defined page templates.
 
 Skills never write QML, HTML, or any renderer-specific code. They call
 typed helper methods such as `gui.show_text(...)` or `gui.show_weather(...)`
-and the display layer (whatever GUI adapter is loaded — Qt, PyHTMX, or a
+and the display layer (whatever GUI adapter is loaded: Qt, PyHTMX, or a
 future renderer) decides how to present it.
 
 ## Why it exists
@@ -30,8 +29,10 @@ architecture required a renderer-agnostic API.
 display adapters (loaded by `ovos-gui`) receive the resulting bus messages
 and handle rendering independently.
 
-`ovos-workshop` re-exports `GUIInterface` from this package so existing
-skills that use `self.gui` continue to work without code changes.
+In `ovos-workshop`, `self.gui` is the `GUIInterface` of `ovos-bus-client`.
+It has only a part of the methods on this page. See
+[`skill-integration.md`](skill-integration.md#in-ovos-workshop-skills) for the
+way to use this package in a skill.
 
 ## Architecture position
 
@@ -54,10 +55,10 @@ changes.
 
 - Skills may **only** display pages from `PageTemplates`. Custom page names
   are not supported by design.
-- The GUI is a voice-first *companion*. Touch is a shortcut; it must never
+- The GUI is a voice-first *companion*. Touch is a shortcut. It must never
   be the only way to interact.
 - Skills must never block waiting for a GUI event. Spoken answers and touch
-  shortcuts fire the same bus message; the skill listens for both in
+  shortcuts fire the same bus message. The skill listens for both in
   parallel.
 - On headless devices `gui.gui_disabled` returns `True` and all display
   calls are silent no-ops.
@@ -79,7 +80,7 @@ changes.
 
 | Class | Purpose |
 |---|---|
-| `GUIInterface` | Skill-facing GUI object; manages session data and page display |
+| `GUIInterface` | Skill-facing GUI object. Manages session data and page display |
 | `PageTemplates` | Enum of all allowed page template identifiers |
 | `FillMode` | Enum for image scaling modes (`FIT`, `CROP`, `STRETCH`) |
 | `ListItem` | Dataclass for an item in a `show_list()` call |
@@ -116,8 +117,7 @@ nested mutations automatically.
 
 ### `GUIInterface` — display methods (show_*)
 
-All 21 template show-methods plus 4 OCP-specific methods are described in
-full in [`page-templates.md`](page-templates.md).
+The 19 show methods are described in full in [`page-templates.md`](page-templates.md).
 
 | Method | Template used |
 |---|---|
@@ -150,8 +150,8 @@ full in [`page-templates.md`](page-templates.md).
 | `set_on_gui_changed(callback)` | Callback fired when the display layer pushes a value update |
 | `send_event(event_name, params)` | Trigger a named event in the active display-layer page |
 | `clear()` | Clear session data and pages without releasing the namespace |
-| `release()` | Signal that this skill is done — returns to idle/homescreen |
-| `shutdown()` | Deregister all handlers; called when skill unloads |
+| `release()` | Signal that this skill is done. Returns to idle/homescreen |
+| `shutdown()` | Deregister all handlers. Called when skill unloads |
 
 ### `GUIInterface` — properties
 
@@ -179,14 +179,14 @@ full in [`page-templates.md`](page-templates.md).
 
 | Message type | Handler |
 |---|---|
-| `<skill_id>.set` | `_on_gui_set` — display layer pushes value changes back |
+| `<skill_id>.set` | `_on_gui_set`: display layer pushes value changes back |
 
 ## Cross-references
 
 | Component | Role |
 |---|---|
-| `ovos-gui` (`ovos_gui/namespace.py`) | Receives `gui.page.show` and `gui.value.set`; routes to adapters |
-| `ovos-workshop` (`ovos_workshop/skills/ovos.py`) | Re-exports `GUIInterface` from this package |
+| `ovos-gui` (`ovos_gui/namespace.py`) | Receives `gui.page.show` and `gui.value.set`. Routes to adapters |
+| `ovos-workshop` (`ovos_workshop/skills/ovos.py`) | Imports `EnclosureAPI` from this package. `self.gui` comes from `ovos-bus-client` |
 | `ovos-plugin-manager` (`ovos_plugin_manager/templates/gui.py`) | Defines `AbstractGUIPlugin` that adapters implement |
 | `ovos-gui-plugin-pyhtmx` | Web-based GUI adapter consuming these messages |
 | `ovos-legacy-mycroft-gui-plugin` | Qt5-based GUI adapter consuming these messages |
@@ -195,16 +195,16 @@ full in [`page-templates.md`](page-templates.md).
 
 | Page | Content |
 |---|---|
-| [`page-templates.md`](page-templates.md) | All 25 template methods with full parameter tables |
+| [`page-templates.md`](page-templates.md) | All 19 show methods with full parameter tables |
 | [`skill-integration.md`](skill-integration.md) | How skills import and use `GUIInterface` |
 
 ## EnclosureAPI
 
-`EnclosureAPI` is exported alongside `GUIInterface` so a skill obtains both
-`self.gui` and `self.enclosure` from this one package. It is the producer side
-of the legacy hardware-enclosure protocol (the `enclosure.*` bus messages —
-eyes, mouth/faceplate, system LEDs); hardware GUI adapters consume it, the
-Mark-1 enclosure being the reference renderer.
+`EnclosureAPI` is exported alongside `GUIInterface`. The `self.enclosure`
+object of an `ovos-workshop` skill is this class. It is the producer side
+of the legacy hardware-enclosure protocol (the `enclosure.*` bus messages:
+eyes, mouth/faceplate, system LEDs). Hardware GUI adapters consume it. The
+Mark-1 enclosure is the reference renderer.
 
 ```python
 from ovos_gui_api_client import GUIInterface, EnclosureAPI

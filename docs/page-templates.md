@@ -33,8 +33,8 @@ class PageTemplates(str, enum.Enum):
     FACE            = "SYSTEM_face"
 ```
 
-`IDLE` is reserved — the `ovos-gui` service manages it; skills must not
-call it directly. All other templates are available to skills.
+`IDLE` is reserved. The `ovos-gui` service manages it, and skills must not
+use it directly. All other templates are available to skills.
 
 ---
 
@@ -448,6 +448,12 @@ gui.show_table(
 ---
 
 ## Media group
+
+One page shows audio and video. The `self.gui` object of an `ovos-workshop`
+skill does not have `show_media_player()`.
+[`skill-integration.md`](skill-integration.md#in-ovos-workshop-skills) shows
+how a skill gets an interface that has it. In the example, `gui` is that
+interface.
 
 ### `show_media_player()`
 

@@ -8,12 +8,12 @@ This page describes how OVOS skills use `GUIInterface` from
 
 ## Import patterns
 
-### In `ovos-workshop` skills (recommended)
+### In `ovos-workshop` skills
 
 Skills that extend `OVOSSkill` (from `ovos-workshop`) already have a
-`self.gui` attribute of type `GUIInterface`. The attribute is created by
-`ovos-workshop`'s base class, which imports `GUIInterface` from this
-package. No manual instantiation is needed.
+`self.gui` attribute. It is the `GUIInterface` class of `ovos-bus-client`, not
+the class of this package. It has `show_text()`, `show_image()`,
+`show_animated_image()`, `show_html()`, `show_url()` and `show_face()`.
 
 ```python
 from ovos_workshop.skills.ovos import OVOSSkill
@@ -22,6 +22,30 @@ class MySkill(OVOSSkill):
     def handle_show_info(self, message):
         self.gui.show_text("Hello from my skill", title="Greeting")
 ```
+
+For every other `show_*` method, such as `show_media_player()` or
+`show_timer()`, make an interface from this package. Give it the skill id and
+the bus of the skill. `initialize()` is the first place where both are
+available:
+
+```python
+from ovos_gui_api_client import GUIInterface
+from ovos_workshop.skills.ovos import OVOSSkill
+
+class MySkill(OVOSSkill):
+    def initialize(self):
+        self.template_gui = GUIInterface(self.skill_id, bus=self.bus)
+
+    # Register this handler for an intent or a bus event of your skill.
+    def handle_show_clock(self, message):
+        self.template_gui.show_clock()
+
+    def shutdown(self):
+        self.template_gui.shutdown()
+        super().shutdown()
+```
+
+The examples below use this `self.template_gui` object.
 
 ### Standalone usage (plugins, tests)
 
@@ -51,15 +75,15 @@ Session data is the key/value store that the display layer reads to render
 a page. Write to it with dict-style syntax; reads are also dict-style.
 
 ```python
-self.gui["answer"] = 42
-self.gui["unit"] = "°C"
+self.template_gui["answer"] = 42
+self.template_gui["unit"] = "°C"
 ```
 
 Every write immediately emits `gui.value.set` on the message bus. To batch
 multiple updates into a single sync message, use `update()`:
 
 ```python
-self.gui.update({
+self.template_gui.update({
     "current_temp": 14,
     "min_temp": 9,
     "max_temp": 18,
@@ -68,12 +92,12 @@ self.gui.update({
 ```
 
 When a `dict` value is assigned it is wrapped in `_GUIDict`
-(`ovos_gui_api_client/__init__.py:188`), which propagates nested mutations
+(`ovos_gui_api_client/__init__.py`), which propagates nested mutations
 automatically:
 
 ```python
-self.gui["forecast"] = {"day": "Monday", "temp": 12}
-self.gui["forecast"]["temp"] = 13  # also syncs to the GUI
+self.template_gui["forecast"] = {"day": "Monday", "temp": 12}
+self.template_gui["forecast"]["temp"] = 13  # also syncs to the GUI
 ```
 
 ---
@@ -88,13 +112,13 @@ own session keys and calls `_show_pages()`, which:
 
 ```python
 # Minimal text page
-self.gui.show_text("The sky is blue")
+self.template_gui.show_text("The sky is blue")
 
 # With title and a timed hold
-self.gui.show_text("The sky is blue", title="Sky colour", override_idle=30)
+self.template_gui.show_text("The sky is blue", title="Sky colour", override_idle=30)
 
 # Weather card
-self.gui.show_weather(
+self.template_gui.show_weather(
     current_temp=14,
     min_temp=9,
     max_temp=18,
@@ -121,7 +145,7 @@ to the skill's filesystem.
 import os
 
 logo = os.path.join(self.root_dir, "res", "img", "logo.png")
-self.gui.show_image(logo, title="Welcome")
+self.template_gui.show_image(logo, title="Welcome")
 ```
 
 If the file does not exist at call time, `show_image()` logs an error and
@@ -160,7 +184,7 @@ need to pass session context explicitly.
 
 ```
 Skill handler  (has Message with session_id="abc123", site_id="kitchen")
-  └─ self.gui.show_text("Recipe step 2")
+  └─ self.template_gui.show_text("Recipe step 2")
        └─ dig_for_message()  →  recovers the session context
        └─ gui.page.show  {context: {session_id: "abc123", site_id: "kitchen"}}
                                 │
@@ -175,8 +199,8 @@ The display layer can fire events back to the skill (e.g. when the user
 touches a button). Use `register_handler()`:
 
 ```python
-# Within skill __init__ or initialize():
-self.gui.register_handler("action.triggered", self.handle_gui_action)
+# In initialize(), after you make self.template_gui:
+self.template_gui.register_handler("action.triggered", self.handle_gui_action)
 ```
 
 `register_handler()` automatically prefixes the event with `<skill_id>.`
@@ -202,10 +226,10 @@ The display layer can push value changes back to the skill via
 `set_on_gui_changed()`:
 
 ```python
-self.gui.set_on_gui_changed(self.on_gui_changed)
+self.template_gui.set_on_gui_changed(self.on_gui_changed)
 
 def on_gui_changed(self):
-    LOG.debug(f"GUI changed: {dict(self.gui.items())}")
+    LOG.debug(f"GUI changed: {dict(self.template_gui.items())}")
 ```
 
 ---
@@ -214,9 +238,9 @@ def on_gui_changed(self):
 
 | Call | When to use |
 |---|---|
-| `self.gui.clear()` | Clear session data and remove all pages, but keep the namespace |
-| `self.gui.release()` | Done with the GUI — returns to idle or homescreen |
-| `self.gui.shutdown()` | Called automatically by `ovos-workshop` when the skill is unloaded |
+| `self.template_gui.clear()` | Clear session data and remove all pages, but keep the namespace |
+| `self.template_gui.release()` | Done with the GUI — returns to idle or homescreen |
+| `self.template_gui.shutdown()` | Remove all event handlers and release the GUI. Call it in the `shutdown()` method of the skill |
 
 ---
 
@@ -235,12 +259,13 @@ and headless devices without conditional checks.
 import time
 from ovos_workshop.skills.ovos import OVOSSkill
 from ovos_workshop.decorators import intent_handler
-from ovos_gui_api_client import ListItem
+from ovos_gui_api_client import GUIInterface, ListItem
 
 
 class TimerSkill(OVOSSkill):
 
     def initialize(self):
+        self.template_gui = GUIInterface(self.skill_id, bus=self.bus)
         self._timers = {}
 
     @intent_handler("set.timer.intent")
@@ -251,7 +276,7 @@ class TimerSkill(OVOSSkill):
 
         self._timers[label] = end
         self.speak(f"Setting a {label} timer for 5 minutes.")
-        self.gui.show_timer(end_time=end, label=label)
+        self.template_gui.show_timer(end_time=end, label=label)
 
     @intent_handler("list.timers.intent")
     def handle_list_timers(self, message):
@@ -262,10 +287,10 @@ class TimerSkill(OVOSSkill):
             ListItem(name, subtitle=f"{max(0, int(end - time.time()))}s remaining")
             for name, end in self._timers.items()
         ]
-        self.gui.show_list(items, title="Active Timers")
+        self.template_gui.show_list(items, title="Active Timers")
         self.speak(f"You have {len(items)} active timer(s).")
 
     def shutdown(self):
-        self.gui.release()
+        self.template_gui.shutdown()
         super().shutdown()
 ```
